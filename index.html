@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1"/>
+<title>StringTracker</title>
+<link rel="manifest" href="manifest.json"/>
+<meta name="theme-color" content="#0F2F22"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="StringTracker"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<link rel="icon" href="icon-192.png"/>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --court:#0F2F22;--court-2:#163E2C;--clay:#C1440E;
+  --chalk:#F1EDE4;--ball:#D9E84B;
+  --line:rgba(241,237,228,0.14);--muted:rgba(241,237,228,0.55);
+  --danger:#E0573D;--radius:16px;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;margin:0;}
+body{background:var(--court);color:var(--chalk);font-family:'Inter',-apple-system,sans-serif;overscroll-behavior-y:none;}
+h2,h3{font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:0.02em;margin:0;}
+#app{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding-top:var(--safe-top);}
+header.top{padding:14px 18px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);}
+.brand{font-family:'Oswald',sans-serif;font-size:22px;font-weight:700;display:flex;align-items:center;gap:8px;}
+.brand .dot{width:10px;height:10px;border-radius:50%;background:var(--ball);box-shadow:0 0 0 3px rgba(217,232,75,0.18);}
+.sync-area{display:flex;align-items:center;gap:8px;}
+.sync-label{font-size:11px;color:var(--muted);}
+.sync-dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:rgba(241,237,228,0.2);}
+.sync-dot.syncing{background:var(--ball);animation:pulse 1s infinite;}
+.sync-dot.ok{background:#4CAF50;}
+.sync-dot.err{background:var(--danger);}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+.iconbtn{background:none;border:none;color:var(--muted);font-size:20px;padding:4px 6px;cursor:pointer;line-height:1;}
+.iconbtn:active{color:var(--chalk);}
+main{flex:1;padding:16px 16px calc(96px + var(--safe-bottom));}
+.empty{text-align:center;padding:48px 20px;color:var(--muted);}
+.empty .glyph{font-size:40px;margin-bottom:10px;opacity:0.6;}
+.empty p{margin:8px 0;}
+.card{background:var(--court-2);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px;}
+.card-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.card h3{font-size:17px;font-weight:600;}
+.card .meta{font-size:12.5px;color:var(--muted);margin-top:3px;}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+.tag{font-size:11px;padding:3px 9px;border-radius:99px;background:rgba(217,232,75,0.12);color:var(--ball);border:1px solid rgba(217,232,75,0.25);font-weight:600;}
+.tag.clay{background:rgba(193,68,14,0.14);color:#FF8C5C;border-color:rgba(193,68,14,0.3);}
+.tension-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;}
+.tension-box{background:rgba(0,0,0,0.18);border-radius:10px;padding:10px 12px;}
+.tension-box .tlabel{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;}
+.tension-box .tval{font-size:20px;font-weight:700;font-family:'Oswald',sans-serif;margin-top:2px;}
+.tension-box .tval span{font-size:12px;color:var(--muted);font-weight:500;}
+.cost-row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);}
+.price{color:var(--ball);font-weight:700;font-size:15px;font-family:'Oswald',sans-serif;}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;background:rgba(15,47,34,0.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;padding-bottom:var(--safe-bottom);z-index:50;}
+nav.tabs .wrap{max-width:560px;margin:0 auto;width:100%;display:flex;}
+nav.tabs button{flex:1;background:none;border:none;color:var(--muted);padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:'Inter',sans-serif;font-size:10.5px;font-weight:600;text-transform:uppercase;cursor:pointer;}
+nav.tabs button .ic{font-size:19px;line-height:1;}
+nav.tabs button.active{color:var(--ball);}
+.fab{position:fixed;right:18px;bottom:calc(80px + var(--safe-bottom));width:54px;height:54px;border-radius:50%;background:var(--ball);color:var(--court);border:none;font-size:26px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,0.35);z-index:40;cursor:pointer;}
+.fab:active{transform:scale(0.95);}
+.sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:100;display:none;align-items:flex-end;}
+.sheet-backdrop.open{display:flex;}
+.sheet{background:var(--court-2);width:100%;max-width:560px;margin:0 auto;border-radius:20px 20px 0 0;max-height:88vh;overflow-y:auto;padding:18px 18px calc(28px + var(--safe-bottom));border-top:1px solid var(--line);}
+.handle{width:36px;height:4px;background:rgba(241,237,228,0.25);border-radius:99px;margin:0 auto 16px;}
+.sheet h2{font-size:19px;margin-bottom:16px;}
+.field{margin-bottom:13px;}
+.field label{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;font-weight:600;}
+.field-row{display:flex;gap:10px;}
+.field-row .field{flex:1;}
+input,select,textarea{width:100%;background:rgba(0,0,0,0.22);border:1px solid var(--line);color:var(--chalk);border-radius:10px;padding:11px 12px;font-size:15px;font-family:'Inter',sans-serif;-webkit-appearance:none;appearance:none;}
+textarea{resize:vertical;min-height:60px;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ball);}
+input::placeholder,textarea::placeholder{color:rgba(241,237,228,0.35);}
+select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%23F1EDE4' opacity='0.5'/></svg>");background-repeat:no-repeat;background-position:right 12px center;padding-right:30px;}
+.btn-row{display:flex;gap:10px;margin-top:18px;}
+button.primary{flex:1;background:var(--ball);color:var(--court);border:none;border-radius:12px;padding:13px;font-weight:700;font-size:15px;cursor:pointer;font-family:'Inter',sans-serif;}
+button.secondary{background:none;border:1px solid var(--line);color:var(--chalk);border-radius:12px;padding:13px 16px;font-weight:600;font-size:15px;cursor:pointer;}
+button.danger-link{background:none;border:none;color:var(--danger);font-size:13px;font-weight:600;cursor:pointer;padding:8px 0;display:block;}
+.hint{font-size:11.5px;color:var(--muted);margin-top:4px;}
+.toggle-row{display:flex;gap:8px;margin-bottom:14px;}
+.toggle-row button{flex:1;background:rgba(0,0,0,0.2);border:1px solid var(--line);color:var(--muted);padding:9px;border-radius:10px;font-size:12.5px;font-weight:700;cursor:pointer;text-transform:uppercase;}
+.toggle-row button.active{background:rgba(217,232,75,0.14);border-color:rgba(217,232,75,0.4);color:var(--ball);}
+.stat-strip{display:flex;gap:10px;margin-bottom:16px;}
+.stat{flex:1;background:var(--court-2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;}
+.stat .n{font-family:'Oswald',sans-serif;font-size:22px;font-weight:700;color:var(--ball);}
+.stat .l{font-size:10.5px;color:var(--muted);text-transform:uppercase;margin-top:2px;}
+.sect-sep{margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid var(--line);}
+.sect-sep:last-child{border-bottom:none;margin-bottom:0;}
+.sect-title{font-size:12px;color:var(--muted);margin-bottom:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;}
+::-webkit-scrollbar{display:none;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand"><span class="dot"></span> StringTracker</div>
+    <div class="sync-area">
+      <span class="sync-dot" id="syncDot"></span>
+      <span class="sync-label" id="syncLabel">locale</span>
+      <button class="iconbtn" id="settingsBtn">⚙︎</button>
+    </div>
+  </header>
+  <main id="main"></main>
+</div>
+<button class="fab" id="fab">+</button>
+<nav class="tabs">
+  <div class="wrap">
+    <button data-tab="rackets" class="active"><span class="ic">🎾</span>Racchette</button>
+    <button data-tab="strings"><span class="ic">🧵</span>Corde</button>
+    <button data-tab="jobs"><span class="ic">📋</span>Incordature</button>
+  </div>
+</nav>
+<div class="sheet-backdrop" id="backdrop"><div class="sheet" id="sheet"></div></div>
+
+<script>
+try {
+
+/* ===== STORAGE ===== */
+const DB_KEY   = "stringtracker_db_v1";
+const CONF_KEY = "stringtracker_conf_v1";
+
+function loadDB(){
+  try{ var r=localStorage.getItem(DB_KEY); if(r) return JSON.parse(r); }catch(e){}
+  return {rackets:[],strings:[],jobs:[]};
+}
+function loadConf(){
+  try{ var r=localStorage.getItem(CONF_KEY); if(r) return JSON.parse(r); }catch(e){}
+  return {token:"",gistId:""};
+}
+var db   = loadDB();
+var conf = loadConf();
+
+function persistDB(){ localStorage.setItem(DB_KEY,   JSON.stringify(db)); }
+function persistConf(){ localStorage.setItem(CONF_KEY, JSON.stringify(conf)); }
+function saveDB(){ persistDB(); scheduleGistPush(); }
+
+/* ===== GIST SYNC ===== */
+var GIST_FILE = "stringtracker-data.json";
+var syncTimer = null;
+
+function setSyncUI(state, label){
+  var dot = document.getElementById("syncDot");
+  var lbl = document.getElementById("syncLabel");
+  if(!dot||!lbl) return;
+  dot.className = "sync-dot" + (state ? " "+state : "");
+  lbl.textContent = label || "locale";
+}
+
+function scheduleGistPush(){
+  if(!conf.token) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(pushToGist, 1200);
+}
+
+function pushToGist(){
+  if(!conf.token){ setSyncUI("","locale"); return; }
+  setSyncUI("syncing","salvataggio…");
+  var content = JSON.stringify({app:"StringTracker",version:1,savedAt:new Date().toISOString(),data:db},null,2);
+  var payload = {description:"StringTracker backup",public:false,files:{}};
+  payload.files[GIST_FILE] = {content:content};
+  var url = conf.gistId
+    ? "https://api.github.com/gists/"+conf.gistId
+    : "https://api.github.com/gists";
+  var method = conf.gistId ? "PATCH" : "POST";
+  fetch(url,{method:method,headers:{"Authorization":"Bearer "+conf.token,"Content-Type":"application/json"},body:JSON.stringify(payload)})
+    .then(function(res){
+      if(!res.ok) throw new Error("HTTP "+res.status);
+      return res.json();
+    })
+    .then(function(gist){
+      if(!conf.gistId){ conf.gistId=gist.id; persistConf(); }
+      var t=new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});
+      setSyncUI("ok","sync "+t);
+    })
+    .catch(function(err){ console.error("Gist push:",err); setSyncUI("err","errore sync"); });
+}
+
+function pullFromGist(){
+  if(!conf.token||!conf.gistId) return Promise.resolve();
+  setSyncUI("syncing","caricamento…");
+  return fetch("https://api.github.com/gists/"+conf.gistId,{headers:{"Authorization":"Bearer "+conf.token}})
+    .then(function(res){ if(!res.ok) throw new Error("HTTP "+res.status); return res.json(); })
+    .then(function(gist){
+      var file=gist.files[GIST_FILE];
+      if(!file) throw new Error("file non trovato");
+      var parsed=JSON.parse(file.content);
+      var inc=parsed.data||parsed;
+      if(!Array.isArray(inc.rackets)) throw new Error("struttura non valida");
+      db={rackets:inc.rackets,strings:inc.strings,jobs:inc.jobs};
+      persistDB();
+      var t=new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});
+      setSyncUI("ok","sync "+t);
+      render();
+    })
+    .catch(function(err){ console.error("Gist pull:",err); setSyncUI("err","errore caricamento"); });
+}
+
+/* ===== DOM REFS ===== */
+var mainEl   = document.getElementById("main");
+var backdrop = document.getElementById("backdrop");
+var sheetEl  = document.getElementById("sheet");
+var activeTab = "rackets";
+
+/* ===== SHEET ===== */
+function openSheet(html){ sheetEl.innerHTML=html; backdrop.classList.add("open"); }
+function closeSheet(){ backdrop.classList.remove("open"); sheetEl.innerHTML=""; }
+backdrop.addEventListener("click",function(e){ if(e.target===backdrop) closeSheet(); });
+
+/* ===== TABS ===== */
+document.querySelectorAll("nav.tabs button").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    document.querySelectorAll("nav.tabs button").forEach(function(b){b.classList.remove("active");});
+    btn.classList.add("active");
+    activeTab=btn.dataset.tab;
+    render();
+  });
+});
+
+document.getElementById("fab").addEventListener("click",function(){
+  if(activeTab==="rackets") openRacketForm();
+  if(activeTab==="strings") openStringForm();
+  if(activeTab==="jobs")    openJobForm();
+});
+document.getElementById("settingsBtn").addEventListener("click",openSettingsSheet);
+
+function render(){
+  try{
+    if(activeTab==="rackets") renderRackets();
+    else if(activeTab==="strings") renderStrings();
+    else if(activeTab==="jobs")    renderJobs();
+  }catch(e){
+    console.error("render error:",e);
+    mainEl.innerHTML='<div class="empty"><p>Errore di rendering. Ricarica la pagina.</p><p style="font-size:11px;color:var(--muted)">'+e.message+'</p></div>';
+  }
+}
+
+/* ===== HELPERS ===== */
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function fmtDate(d){
+  if(!d) return "—";
+  try{ return new Date(d+"T00:00:00").toLocaleDateString("it-IT",{day:"2-digit",month:"short",year:"numeric"}); }
+  catch(e){ return d; }
+}
+function euro(n){ if(n==null||n==="") return "—"; return "€ "+Number(n).toFixed(2).replace(".",","); }
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function val(id){ var el=document.getElementById(id); return el?el.value.trim():""; }
+function esc(s){
+  if(s==null) return "";
+  return String(s).replace(/[&<>"']/g,function(m){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];
+  });
+}
+function tag(content){ return '<span class="tag">'+content+'</span>'; }
+function tagClay(content){ return '<span class="tag clay">'+content+'</span>'; }
+function typeLabel(t){ return {mono:"Monofilamento",multi:"Multifilamento",gut:"Budello naturale",synth:"Sintetica"}[t]||(t||"—"); }
+
+/* ===== RACKETS ===== */
+function renderRackets(){
+  if(!db.rackets.length){
+    mainEl.innerHTML='<div class="empty"><div class="glyph">🎾</div><h3>Nessuna racchetta</h3><p>Aggiungi la tua prima racchetta.</p><button class="primary" style="max-width:220px;margin:14px auto 0;display:block" onclick="openRacketForm()">Aggiungi racchetta</button></div>';
+    return;
+  }
+  var html="";
+  for(var i=0;i<db.rackets.length;i++){
+    var r=db.rackets[i];
+    var jobs=db.jobs.filter(function(j){return j.racketId===r.id;});
+    var lastJob=null;
+    for(var k=0;k<jobs.length;k++){
+      if(!lastJob||jobs[k].date>lastJob.date) lastJob=jobs[k];
+    }
+    var tags="";
+    if(r.weight)   tags+=tag(esc(r.weight)+" g");
+    if(r.balance)  tags+=tag("bil. "+esc(r.balance));
+    if(r.headSize) tags+=tag(esc(r.headSize)+" in²");
+    if(r.pattern)  tags+=tag(esc(r.pattern));
+    if(r.grip)     tags+=tag("grip "+esc(r.grip));
+    html+='<div class="card">'
+      +'<div class="card-row"><div><h3>'+esc(r.name)+'</h3><div class="meta">'+esc(r.brand||"")+" "+esc(r.model||"")+'</div></div>'
+      +'<button class="iconbtn" onclick="openRacketForm(\''+r.id+'\')">✎</button></div>'
+      +(tags?'<div class="tags">'+tags+'</div>':"")
+      +'<div class="cost-row"><span>'+jobs.length+' incordatur'+(jobs.length===1?"a":"e")+(lastJob?" · ultima "+fmtDate(lastJob.date):"")+'</span>'
+      +'<button class="iconbtn" style="color:var(--ball)" onclick="openJobForm(null,\''+r.id+'\')">+ incorda</button></div>'
+      +'</div>';
+  }
+  mainEl.innerHTML=html;
+}
+
+function openRacketForm(id){
+  var r=id?db.rackets.find(function(x){return x.id===id;}):null;
+  openSheet('<div class="handle"></div><h2>'+(r?"Modifica racchetta":"Nuova racchetta")+'</h2>'
+    +'<div class="field"><label>Nome / soprannome</label><input id="f_name" placeholder="Pure Aero #1" value="'+esc(r?r.name:"")+'"></div>'
+    +'<div class="field-row">'
+    +'<div class="field"><label>Marca</label><input id="f_brand" placeholder="Babolat" value="'+esc(r?r.brand||"":"")+'"></div>'
+    +'<div class="field"><label>Modello</label><input id="f_model" placeholder="Pure Aero 2023" value="'+esc(r?r.model||"":"")+'"></div>'
+    +'</div><div class="field-row">'
+    +'<div class="field"><label>Peso (g)</label><input id="f_weight" type="number" placeholder="300" value="'+esc(r?r.weight||"":"")+'"></div>'
+    +'<div class="field"><label>Bilanciamento</label><input id="f_balance" placeholder="320mm / 4pts HL" value="'+esc(r?r.balance||"":"")+'"></div>'
+    +'</div><div class="field-row">'
+    +'<div class="field"><label>Piatto (in²)</label><input id="f_head" type="number" placeholder="100" value="'+esc(r?r.headSize||"":"")+'"></div>'
+    +'<div class="field"><label>Pattern</label><input id="f_pattern" placeholder="16x19" value="'+esc(r?r.pattern||"":"")+'"></div>'
+    +'</div><div class="field-row">'
+    +'<div class="field"><label>Grip</label><input id="f_grip" placeholder="L2 / 4 3/8" value="'+esc(r?r.grip||"":"")+'"></div>'
+    +'<div class="field"><label>RA</label><input id="f_ra" placeholder="65" value="'+esc(r?r.ra||"":"")+'"></div>'
+    +'</div>'
+    +'<div class="field"><label>Note</label><textarea id="f_notes">'+esc(r?r.notes||"":"")+'</textarea></div>'
+    +'<div class="btn-row">'+(r?'<button class="secondary" onclick="deleteRacket(\''+r.id+'\')">Elimina</button>':"")
+    +'<button class="primary" onclick="saveRacket(\''+esc(r?r.id:"")+'\')">'+(r?"Salva":"Aggiungi")+'</button></div>');
+}
+function saveRacket(id){
+  var d={name:val("f_name")||"Racchetta",brand:val("f_brand"),model:val("f_model"),weight:val("f_weight"),balance:val("f_balance"),headSize:val("f_head"),pattern:val("f_pattern"),grip:val("f_grip"),ra:val("f_ra"),notes:val("f_notes")};
+  if(id){ var r=db.rackets.find(function(x){return x.id===id;}); if(r) Object.assign(r,d); }
+  else { d.id=uid(); db.rackets.push(d); }
+  saveDB(); closeSheet(); render();
+}
+function deleteRacket(id){
+  if(!confirm("Eliminare questa racchetta e le incordature collegate?")) return;
+  db.rackets=db.rackets.filter(function(x){return x.id!==id;});
+  db.jobs=db.jobs.filter(function(x){return x.racketId!==id;});
+  saveDB(); closeSheet(); render();
+}
+
+/* ===== STRINGS ===== */
+function renderStrings(){
+  if(!db.strings.length){
+    mainEl.innerHTML='<div class="empty"><div class="glyph">🧵</div><h3>Nessuna corda</h3><p>Crea il tuo archivio corde.</p><button class="primary" style="max-width:220px;margin:14px auto 0;display:block" onclick="openStringForm()">Aggiungi corda</button></div>';
+    return;
+  }
+  var html="";
+  for(var i=0;i<db.strings.length;i++){
+    var s=db.strings[i];
+    var uses=db.jobs.filter(function(j){return j.mainStringId===s.id||j.crossStringId===s.id;}).length;
+    var tags="";
+    if(s.color) tags+=tag(esc(s.color));
+    if(s.price) tags+=tagClay(euro(s.price)+" / set");
+    html+='<div class="card">'
+      +'<div class="card-row"><div><h3>'+esc(s.brand)+" "+esc(s.model)+'</h3>'
+      +'<div class="meta">'+esc(s.gauge||"")+(s.gauge?" · ":"")+typeLabel(s.type)+'</div></div>'
+      +'<button class="iconbtn" onclick="openStringForm(\''+s.id+'\')">✎</button></div>'
+      +(tags?'<div class="tags">'+tags+'</div>':"")
+      +'<div class="cost-row"><span>'+uses+' incordatur'+(uses===1?"a":"e")+' con questa corda</span></div>'
+      +'</div>';
+  }
+  mainEl.innerHTML=html;
+}
+function openStringForm(id){
+  var s=id?db.strings.find(function(x){return x.id===id;}):null;
+  openSheet('<div class="handle"></div><h2>'+(s?"Modifica corda":"Nuova corda")+'</h2>'
+    +'<div class="field-row">'
+    +'<div class="field"><label>Marca</label><input id="f_sbrand" placeholder="Luxilon" value="'+esc(s?s.brand||"":"")+'"></div>'
+    +'<div class="field"><label>Modello</label><input id="f_smodel" placeholder="ALU Power" value="'+esc(s?s.model||"":"")+'"></div>'
+    +'</div><div class="field-row">'
+    +'<div class="field"><label>Calibro</label><input id="f_sgauge" placeholder="1.25mm" value="'+esc(s?s.gauge||"":"")+'"></div>'
+    +'<div class="field"><label>Tipo</label><select id="f_stype">'
+    +'<option value="mono"'+(s&&s.type==="mono"?" selected":"")+'>Monofilamento</option>'
+    +'<option value="multi"'+(s&&s.type==="multi"?" selected":"")+'>Multifilamento</option>'
+    +'<option value="gut"'+(s&&s.type==="gut"?" selected":"")+'>Budello naturale</option>'
+    +'<option value="synth"'+(s&&s.type==="synth"?" selected":"")+'>Sintetica</option>'
+    +'</select></div></div><div class="field-row">'
+    +'<div class="field"><label>Colore</label><input id="f_scolor" placeholder="Nero" value="'+esc(s?s.color||"":"")+'"></div>'
+    +'<div class="field"><label>Prezzo set (€)</label><input id="f_sprice" type="number" step="0.01" placeholder="18.00" value="'+esc(s?s.price||"":"")+'"></div>'
+    +'</div>'
+    +'<div class="field"><label>Note</label><textarea id="f_snotes">'+esc(s?s.notes||"":"")+'</textarea></div>'
+    +'<div class="btn-row">'+(s?'<button class="secondary" onclick="deleteString(\''+s.id+'\')">Elimina</button>':"")
+    +'<button class="primary" onclick="saveString(\''+esc(s?s.id:"")+'\')">'+(s?"Salva":"Aggiungi")+'</button></div>');
+}
+function saveString(id){
+  var d={brand:val("f_sbrand")||"Corda",model:val("f_smodel"),gauge:val("f_sgauge"),type:val("f_stype"),color:val("f_scolor"),price:val("f_sprice"),notes:val("f_snotes")};
+  if(id){ var s=db.strings.find(function(x){return x.id===id;}); if(s) Object.assign(s,d); }
+  else { d.id=uid(); db.strings.push(d); }
+  saveDB(); closeSheet(); render();
+}
+function deleteString(id){
+  if(!confirm("Eliminare questa corda?")) return;
+  db.strings=db.strings.filter(function(x){return x.id!==id;});
+  saveDB(); closeSheet(); render();
+}
+
+/* ===== JOBS ===== */
+function renderJobs(){
+  var sorted=db.jobs.slice().sort(function(a,b){return b.date.localeCompare(a.date);});
+  var totalSpent=db.jobs.reduce(function(s,j){return s+(Number(j.cost)||0);},0);
+  var statStrip='<div class="stat-strip">'
+    +'<div class="stat"><div class="n">'+db.jobs.length+'</div><div class="l">Incordature</div></div>'
+    +'<div class="stat"><div class="n">'+euro(totalSpent).replace("€ ","")+'</div><div class="l">Spesa tot. €</div></div>'
+    +'</div>';
+  if(!db.rackets.length||!db.strings.length){
+    mainEl.innerHTML=statStrip+'<div class="empty"><div class="glyph">📋</div><h3>Servono prima racchetta e corda</h3><p>Aggiungile nelle rispettive sezioni.</p></div>';
+    return;
+  }
+  if(!sorted.length){
+    mainEl.innerHTML=statStrip+'<div class="empty"><div class="glyph">📋</div><h3>Nessuna incordatura</h3><p>Registra tensioni, corde e costo.</p><button class="primary" style="max-width:220px;margin:14px auto 0;display:block" onclick="openJobForm()">Registra incordatura</button></div>';
+    return;
+  }
+  var html=statStrip;
+  for(var i=0;i<sorted.length;i++){
+    var j=sorted[i];
+    var racket  =db.rackets.find(function(r){return r.id===j.racketId;});
+    var mainStr =db.strings.find(function(s){return s.id===j.mainStringId;});
+    var crossStr=db.strings.find(function(s){return s.id===j.crossStringId;})||mainStr;
+    var isHybrid=j.crossStringId&&j.crossStringId!==j.mainStringId;
+    var hours=(j.sessions||[]).reduce(function(s,x){return s+(Number(x.hours)||0);},0);
+    var jTags=mainStr?tag(esc(mainStr.brand+" "+(mainStr.model||""))+(isHybrid?" (vert.)":"")):'<span class="tag">—</span>';
+    if(isHybrid&&crossStr) jTags+=tagClay(esc(crossStr.brand+" "+(crossStr.model||""))+" (oriz.)");
+    html+='<div class="card">'
+      +'<div class="card-row"><div><h3>'+(racket?esc(racket.name):"Racchetta eliminata")+'</h3><div class="meta">'+fmtDate(j.date)+'</div></div>'
+      +'<button class="iconbtn" onclick="openJobForm(\''+j.id+'\')">✎</button></div>'
+      +'<div class="tags">'+jTags+'</div>'
+      +'<div class="tension-grid">'
+      +'<div class="tension-box"><div class="tlabel">Tensione verticale</div><div class="tval">'+(j.tensionV||"—")+'<span> kg</span></div></div>'
+      +'<div class="tension-box"><div class="tlabel">Tensione orizzontale</div><div class="tval">'+(j.tensionH||"—")+'<span> kg</span></div></div>'
+      +'</div>'
+      +'<div class="cost-row"><span>⏱ '+(hours>0?hours.toFixed(1).replace(/\.0$/,"")+" h di gioco":"Nessuna ora registrata")+'</span>'
+      +'<button class="iconbtn" style="color:var(--ball);font-size:13px;font-weight:600" onclick="openSessionForm(\''+j.id+'\')">+ ore</button></div>'
+      +'<div class="cost-row"><span>'+(j.notes?esc(j.notes):"Nessuna nota")+'</span><span class="price">'+euro(j.cost)+'</span></div>'
+      +'</div>';
+  }
+  mainEl.innerHTML=html;
+}
+
+/* ===== SESSIONS ===== */
+function openSessionForm(jobId){
+  var j=db.jobs.find(function(x){return x.id===jobId;}); if(!j) return;
+  if(!j.sessions) j.sessions=[];
+  var sorted=j.sessions.slice().sort(function(a,b){return b.date.localeCompare(a.date);});
+  var total=j.sessions.reduce(function(s,x){return s+(Number(x.hours)||0);},0);
+  var hist="";
+  if(sorted.length){
+    hist='<div style="margin-top:20px;padding-top:14px;border-top:1px solid var(--line)">'
+      +'<div class="hint" style="margin-bottom:10px">Totale: <strong style="color:var(--ball)">'+total.toFixed(1).replace(/\.0$/,"")+" h</strong></div>";
+    for(var k=0;k<sorted.length;k++){
+      var s=sorted[k];
+      hist+='<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;font-size:13px">'
+        +'<span style="color:var(--muted)">'+fmtDate(s.date)+(s.note?" · "+esc(s.note):"")+'</span>'
+        +'<span style="display:flex;align-items:center;gap:8px"><strong>'+s.hours+' h</strong>'
+        +'<button class="iconbtn" style="font-size:14px" onclick="deleteSession(\''+jobId+'\',\''+s.id+'\')">✕</button></span></div>';
+    }
+    hist+='</div>';
+  }
+  openSheet('<div class="handle"></div><h2>Ore di gioco</h2>'
+    +'<div class="field"><label>Data sessione</label><input id="f_sdate" type="date" value="'+todayISO()+'"></div>'
+    +'<div class="field"><label>Ore giocate</label><input id="f_shours" type="number" step="0.25" placeholder="1.5" inputmode="decimal"></div>'
+    +'<div class="field"><label>Nota (opzionale)</label><input id="f_snote" placeholder="partita, allenamento…"></div>'
+    +'<div class="btn-row"><button class="primary" style="width:100%" onclick="saveSession(\''+jobId+'\')">Salva ore</button></div>'
+    +hist);
+}
+function saveSession(jobId){
+  var j=db.jobs.find(function(x){return x.id===jobId;}); if(!j) return;
+  var hours=val("f_shours");
+  if(!hours||Number(hours)<=0){ alert("Inserisci ore valide."); return; }
+  if(!j.sessions) j.sessions=[];
+  j.sessions.push({id:uid(),date:val("f_sdate")||todayISO(),hours:hours,note:val("f_snote")});
+  saveDB(); openSessionForm(jobId); render();
+}
+function deleteSession(jobId,sid){
+  var j=db.jobs.find(function(x){return x.id===jobId;}); if(!j) return;
+  j.sessions=(j.sessions||[]).filter(function(s){return s.id!==sid;});
+  saveDB(); openSessionForm(jobId); render();
+}
+
+/* ===== JOB FORM ===== */
+function openJobForm(id,presetRacketId){
+  var j=id?db.jobs.find(function(x){return x.id===id;}):null;
+  var rOpts="";
+  for(var i=0;i<db.rackets.length;i++){
+    var r=db.rackets[i];
+    var sel=(j&&j.racketId===r.id)||(!j&&presetRacketId===r.id);
+    rOpts+='<option value="'+r.id+'"'+(sel?" selected":"")+'>'+esc(r.name)+'</option>';
+  }
+  function sOpts(selId){
+    var o="";
+    for(var i=0;i<db.strings.length;i++){
+      var s=db.strings[i];
+      o+='<option value="'+s.id+'"'+(s.id===selId?" selected":"")+'>'+esc(s.brand+" "+(s.model||""))+'</option>';
+    }
+    return o;
+  }
+  var hybrid=j?(j.crossStringId&&j.crossStringId!==j.mainStringId):false;
+  openSheet('<div class="handle"></div><h2>'+(j?"Modifica incordatura":"Nuova incordatura")+'</h2>'
+    +'<div class="field"><label>Racchetta</label><select id="f_jracket">'+rOpts+'</select></div>'
+    +'<div class="field"><label>Data</label><input id="f_jdate" type="date" value="'+(j?j.date:todayISO())+'"></div>'
+    +'<div class="toggle-row">'
+    +'<button type="button" id="toggleMono" class="'+(hybrid?"":"active")+'" onclick="setHybrid(false)">Stessa corda</button>'
+    +'<button type="button" id="toggleHybrid" class="'+(hybrid?"active":"")+'" onclick="setHybrid(true)">Ibrido (main/cross)</button>'
+    +'</div>'
+    +'<div class="field"><label id="lbl_main">Corda</label><select id="f_jmain">'+sOpts(j?j.mainStringId:null)+'</select></div>'
+    +'<div class="field" id="crossField" style="display:'+(hybrid?"block":"none")+'">'
+    +'<label>Corda orizzontale (cross)</label><select id="f_jcross">'+sOpts(j?j.crossStringId:null)+'</select></div>'
+    +'<div class="field-row">'
+    +'<div class="field"><label>Tensione verticale (kg)</label><input id="f_jtv" type="number" step="0.5" placeholder="24" value="'+esc(j?j.tensionV||"":"")+'"></div>'
+    +'<div class="field"><label>Tensione orizzontale (kg)</label><input id="f_jth" type="number" step="0.5" placeholder="23" value="'+esc(j?j.tensionH||"":"")+'"></div>'
+    +'</div>'
+    +'<div class="field"><label>Costo totale (€)</label><input id="f_jcost" type="number" step="0.01" placeholder="25.00" value="'+esc(j?j.cost||"":"")+'"></div>'
+    +'<div class="field"><label>Note</label><textarea id="f_jnotes">'+esc(j?j.notes||"":"")+'</textarea></div>'
+    +'<div class="btn-row">'+(j?'<button class="secondary" onclick="deleteJob(\''+j.id+'\')">Elimina</button>':"")
+    +'<button class="primary" onclick="saveJob(\''+esc(j?j.id:"")+'\')">'+(j?"Salva":"Aggiungi")+'</button></div>');
+}
+function setHybrid(on){
+  document.getElementById("toggleMono").classList.toggle("active",!on);
+  document.getElementById("toggleHybrid").classList.toggle("active",on);
+  document.getElementById("crossField").style.display=on?"block":"none";
+  document.getElementById("lbl_main").textContent=on?"Corda verticale (main)":"Corda";
+}
+function saveJob(id){
+  var hybridOn=document.getElementById("toggleHybrid").classList.contains("active");
+  var mainId=val("f_jmain");
+  var crossId=hybridOn?val("f_jcross"):mainId;
+  var d={racketId:val("f_jracket"),date:val("f_jdate")||todayISO(),mainStringId:mainId,crossStringId:crossId,tensionV:val("f_jtv"),tensionH:val("f_jth"),cost:val("f_jcost"),notes:val("f_jnotes")};
+  if(!d.racketId||!d.mainStringId){ alert("Seleziona racchetta e corda."); return; }
+  if(id){ var j=db.jobs.find(function(x){return x.id===id;}); if(j) Object.assign(j,d); }
+  else { d.id=uid(); db.jobs.push(d); }
+  saveDB(); closeSheet(); render();
+}
+function deleteJob(id){
+  if(!confirm("Eliminare questa incordatura?")) return;
+  db.jobs=db.jobs.filter(function(x){return x.id!==id;});
+  saveDB(); closeSheet(); render();
+}
+
+/* ===== SETTINGS ===== */
+function openSettingsSheet(){
+  var connected=!!(conf.token&&conf.gistId);
+  openSheet('<div class="handle"></div><h2>Impostazioni</h2>'
+    +'<div class="sect-sep"><div class="sect-title">☁️ Sincronizzazione GitHub Gist</div>'
+    +(connected
+      ?'<div style="font-size:13px;color:var(--muted);margin-bottom:12px">✅ Connesso · Gist ID: <code style="font-size:11px">'+conf.gistId+'</code></div>'
+      :'<p class="hint" style="margin-bottom:12px">Inserisci il tuo Personal Access Token GitHub (scope: <strong>gist</strong>) per salvare i dati automaticamente su una Gist privata.</p>'
+    )
+    +'<div class="field"><label>GitHub Token</label>'
+    +'<input id="f_token" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" value="'+esc(conf.token||"")+'"></div>'
+    +'<div class="btn-row"><button class="primary" onclick="saveGistConf()">Salva token</button>'
+    +(connected?'<button class="secondary" onclick="pullFromGist().then(function(){closeSheet();})">↓ Scarica</button>':"")
+    +'</div>'
+    +(connected?'<button class="danger-link" onclick="disconnectGist()">Rimuovi connessione Gist</button>':"")
+    +'</div>'
+    +'<div class="sect-sep"><div class="sect-title">📦 Backup manuale</div>'
+    +'<div class="btn-row"><button class="primary" style="flex:1" onclick="exportData()">⬇️ Esporta .json</button>'
+    +'<button class="secondary" onclick="document.getElementById(\'importFile\').click()">⬆️ Importa</button></div>'
+    +'<input type="file" id="importFile" accept="application/json" style="display:none" onchange="importData(event)">'
+    +'</div>'
+    +'<div class="sect-sep"><div class="sect-title">ℹ️ Dati locali</div>'
+    +'<div class="hint">'+db.rackets.length+' racchette · '+db.strings.length+' corde · '+db.jobs.length+' incordature</div>'
+    +'</div>');
+}
+function saveGistConf(){
+  var token=val("f_token");
+  if(!token){ alert("Inserisci un token valido."); return; }
+  conf.token=token;
+  persistConf();
+  closeSheet();
+  pushToGist();
+  setTimeout(openSettingsSheet,1800);
+}
+function disconnectGist(){
+  if(!confirm("Rimuovere la connessione Gist?\nI dati locali restano intatti.")) return;
+  conf.token=""; conf.gistId="";
+  persistConf(); setSyncUI("","locale"); closeSheet();
+}
+function exportData(){
+  var blob=new Blob([JSON.stringify({app:"StringTracker",version:1,exportedAt:new Date().toISOString(),data:db},null,2)],{type:"application/json"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="stringtracker-backup-"+todayISO()+".json";
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function importData(ev){
+  var file=ev.target.files[0]; if(!file) return;
+  var r=new FileReader();
+  r.onload=function(e){
+    var p; try{ p=JSON.parse(e.target.result); }catch(ex){ alert("File non valido."); return; }
+    var inc=p.data||p;
+    if(!Array.isArray(inc.rackets)){ alert("Struttura non riconosciuta."); return; }
+    var replace=confirm(inc.rackets.length+" racchette, "+inc.strings.length+" corde, "+inc.jobs.length+" incordature.\n\nOK = SOSTITUISCI\nAnnulla = UNISCI");
+    function mergeById(ex,arr){ var ids={}; ex.forEach(function(x){ids[x.id]=true;}); return ex.concat(arr.filter(function(x){return !ids[x.id];})); }
+    if(replace){ db={rackets:inc.rackets,strings:inc.strings,jobs:inc.jobs}; }
+    else{ db={rackets:mergeById(db.rackets,inc.rackets),strings:mergeById(db.strings,inc.strings),jobs:mergeById(db.jobs,inc.jobs)}; }
+    saveDB(); closeSheet(); render(); alert("Importazione completata.");
+  };
+  r.readAsText(file);
+}
+
+/* ===== INIT ===== */
+if(conf.token&&conf.gistId){
+  setSyncUI("syncing","caricamento…");
+  pullFromGist().catch(function(){ setSyncUI("err","errore caricamento"); });
+} else {
+  setSyncUI("","locale");
+}
+render();
+
+} catch(globalErr) {
+  console.error("Fatal startup error:", globalErr);
+  document.getElementById("main").innerHTML =
+    '<div class="empty"><div class="glyph">⚠️</div><h3>Errore avvio</h3><p>'+globalErr.message+'</p></div>';
+}
+
+if("serviceWorker" in navigator){
+  window.addEventListener("load",function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+}
+</script>
+</body>
+</html>
