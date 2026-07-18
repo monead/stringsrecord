@@ -474,11 +474,15 @@ function openSess(jid){
     hist+='</div>';
   }
   openSheet(
-    '<div class="handle"></div><h2>Ore di gioco</h2>'
+    '<div class="handle"></div>'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px">'
+    +'<h2 style="margin:0">Ore di gioco</h2>'
+    +'<button class="btn sec" style="padding:7px 14px;font-size:13px" onclick="closeSheet()">Chiudi</button>'
+    +'</div>'
     +'<div class="f"><label>Data sessione</label><input id="xd" type="date" value="'+today()+'"></div>'
     +'<div class="f"><label>Ore giocate</label><input id="xh" type="number" step="0.25" placeholder="1.5" inputmode="decimal"></div>'
     +'<div class="f"><label>Nota (opzionale)</label><input id="xn" placeholder="partita, allenamento…"></div>'
-    +'<div class="brow"><button class="btn" style="flex:1" onclick="saveSess(\''+jid+'\')">Salva ore</button></div>'
+    +'<div class="brow"><button class="btn" style="flex:1" onclick="saveSess(\''+jid+'\')">+ Aggiungi ore</button></div>'
     +hist
   );
 }
@@ -488,7 +492,7 @@ function saveSess(jid){
   if(!h||Number(h)<=0){ alert("Inserisci ore valide."); return; }
   if(!j.sessions) j.sessions=[];
   j.sessions.push({id:uid(),date:val("xd")||today(),hours:h,note:val("xn")});
-  save(); openSess(jid); render();
+  save(); openSess(jid); render(); // riapre aggiornato, con storico
 }
 function delSess(jid,sid){
   var j=db.jobs.find(function(x){return x.id===jid;}); if(!j) return;
@@ -558,8 +562,12 @@ function doImport(ev){
 }
 
 // ── INIT ─────────────────────────────────────────────────────
-if(cf.token&&cf.gistId){
-  doPull().catch(function(){ sui("err","errore"); });
+// localStorage è sempre la fonte primaria.
+// La Gist è un backup: si scarica solo manualmente (↓ Scarica).
+// All'avvio facciamo solo un push silenzioso per tenerla aggiornata.
+if(cf.token){
+  sui("ok","pronto");
+  setTimeout(doPush, 3000);
 } else {
   sui("","locale");
 }
